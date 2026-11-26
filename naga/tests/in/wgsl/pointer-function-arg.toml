@@ -1,1 +1,2 @@
 targets = "METAL | GLSL | HLSL | WGSL"
+capabilities = "POINTER_ARGUMENT_INTO_PART_OF_VARIABLE"

@@ -1226,4 +1226,7 @@ pub fn supported_capabilities() -> crate::valid::Capabilities {
         | Caps::DRAW_INDEX
         | Caps::MEMORY_DECORATION_COHERENT
         | Caps::MEMORY_DECORATION_VOLATILE
+        // No POINTER_ARGUMENT_INTO_PART_OF_VARIABLE: in Logical addressing
+        // without `VariablePointers`, an `OpFunctionCall` pointer operand must be
+        // a memory object declaration, not an `OpAccessChain`.
 }

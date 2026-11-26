@@ -32,6 +32,11 @@ pub enum CallError {
     },
     #[error("The emitted expression doesn't match the call")]
     ExpressionMismatch(Option<Handle<crate::Expression>>),
+    #[error("Argument {index} value {seen_expression:?} points into part of a variable, but a pointer argument must point to a whole variable (unless the validator has {:?})", super::Capabilities::POINTER_ARGUMENT_INTO_PART_OF_VARIABLE)]
+    ArgumentPointerIntoPartOfVariable {
+        index: usize,
+        seen_expression: Handle<crate::Expression>,
+    },
 }
 
 #[derive(Clone, Debug, thiserror::Error)]
@@ -366,6 +371,29 @@ impl super::Validator {
                 return Err(CallError::ArgumentType {
                     index,
                     required: arg.ty,
+                    seen_expression: expr,
+                }
+                .with_span_handle(expr, context.expressions));
+            }
+            let is_pointer = matches!(
+                context.types[arg.ty].inner,
+                crate::TypeInner::Pointer { .. } | crate::TypeInner::ValuePointer { .. }
+            );
+            // A pointer argument this function received was checked at its own call.
+            let points_to_whole_variable = matches!(
+                context.expressions[expr],
+                crate::Expression::LocalVariable(_)
+                    | crate::Expression::GlobalVariable(_)
+                    | crate::Expression::FunctionArgument(_)
+            );
+            if is_pointer
+                && !points_to_whole_variable
+                && !self
+                    .capabilities
+                    .contains(super::Capabilities::POINTER_ARGUMENT_INTO_PART_OF_VARIABLE)
+            {
+                return Err(CallError::ArgumentPointerIntoPartOfVariable {
+                    index,
                     seen_expression: expr,
                 }
                 .with_span_handle(expr, context.expressions));

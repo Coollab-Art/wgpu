@@ -218,6 +218,12 @@ bitflags::bitflags! {
         const MEMORY_DECORATION_VOLATILE = 1 << 42;
         /// Support for 16-bit integer types.
         const SHADER_INT16 = 1 << 43;
+        /// Support for a function call argument pointing into part of a
+        /// variable (an array element, a struct member, a vector component),
+        /// rather than to a whole variable. WGSL forbids it without the
+        /// `unrestricted_pointer_parameters` extension, and the SPIR-V backend
+        /// can't write it.
+        const POINTER_ARGUMENT_INTO_PART_OF_VARIABLE = 1 << 44;
     }
 }
 
