@@ -1,4 +1,5 @@
 targets = "METAL"
+capabilities = "POINTER_ARGUMENT_INTO_PART_OF_VARIABLE"
 
 [bounds_check_policies]
 index = "Restrict"

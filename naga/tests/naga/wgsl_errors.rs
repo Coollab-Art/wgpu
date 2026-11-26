@@ -2002,7 +2002,8 @@ fn pointer_type_equivalence() {
                f(pv);
             }
         "#:
-        Ok(_)
+        Ok(_),
+        Capabilities::POINTER_ARGUMENT_INTO_PART_OF_VARIABLE
     }
 }
 
@@ -5645,4 +5646,60 @@ fn unterminated_block_comment_errors() {
         "const N: u32 = 1u; /* Trailing unterminated",
         "unterminated block comment",
     )
+}
+
+#[test]
+fn pointer_argument_into_part_of_variable() {
+    let calls = [
+        "takes_ptr(&array[0]);",
+        "takes_ptr(&array[i]);",
+        "takes_ptr(&s.member);",
+        "let p = &array[0]; takes_ptr(p);",
+    ];
+    for call in calls {
+        let source = format!(
+            "
+            struct S {{ member: f32 }}
+            fn takes_ptr(p: ptr<function, f32>) {{}}
+            fn caller() {{
+                var array: array<f32, 4>;
+                var s: S;
+                let i = 1;
+                {call}
+            }}
+            "
+        );
+        check_one_validation! {
+            &source,
+            Err(naga::valid::ValidationError::Function {
+                source: naga::valid::FunctionError::InvalidCall {
+                    error: naga::valid::CallError::ArgumentPointerIntoPartOfVariable { index: 0, .. },
+                    ..
+                },
+                ..
+            })
+        }
+        no_validation_error(
+            &source,
+            Capabilities::POINTER_ARGUMENT_INTO_PART_OF_VARIABLE,
+        );
+    }
+
+    // A pointer to a whole variable needs no capability.
+    no_validation_error(
+        "
+        var<private> global: f32;
+        fn takes_ptr(p: ptr<function, f32>) {}
+        fn takes_private_ptr(p: ptr<private, f32>) {}
+        fn forwards(p: ptr<function, f32>) { takes_ptr(p); }
+        @compute @workgroup_size(1)
+        fn main() {
+            var local: f32;
+            takes_ptr(&local);
+            forwards(&local);
+            takes_private_ptr(&global);
+        }
+        ",
+        Capabilities::default(),
+    );
 }
