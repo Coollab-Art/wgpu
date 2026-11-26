@@ -1,0 +1,115 @@
+; SPIR-V
+; Version: 1.1
+; Generator: rspirv
+; Bound: 83
+OpCapability Shader
+%1 = OpExtInstImport "GLSL.std.450"
+OpMemoryModel Logical GLSL450
+OpEntryPoint Fragment %80 "main"
+OpExecutionMode %80 OriginUpperLeft
+OpMemberDecorate %4 0 Offset 0
+OpDecorate %6 ArrayStride 4
+%2 = OpTypeVoid
+%3 = OpTypeFloat 32
+%4 = OpTypeStruct %3
+%5 = OpTypePointer Function %3
+%8 = OpTypeInt 32 0
+%7 = OpConstant  %8  4
+%6 = OpTypeArray %3 %7
+%9 = OpTypeInt 32 1
+%10 = OpTypeVector %3 4
+%14 = OpTypeFunction %2 %5
+%15 = OpConstant  %3  1
+%30 = OpTypeFunction %2
+%31 = OpConstant  %9  2
+%32 = OpConstant  %9  0
+%33 = OpConstant  %9  1
+%35 = OpTypePointer Function %6
+%36 = OpConstantNull  %6
+%38 = OpTypePointer Function %9
+%40 = OpConstantNull  %3
+%42 = OpConstantNull  %3
+%44 = OpConstantNull  %3
+%46 = OpTypePointer Function %4
+%47 = OpConstantNull  %4
+%49 = OpConstantNull  %3
+%51 = OpTypePointer Function %10
+%52 = OpConstantNull  %10
+%54 = OpConstantNull  %3
+%56 = OpConstantNull  %3
+%60 = OpConstant  %8  0
+%66 = OpConstant  %8  1
+%13 = OpFunction  %2  None %14
+%12 = OpFunctionParameter  %5
+%11 = OpLabel
+OpBranch %16
+%16 = OpLabel
+OpStore %12 %15
+OpReturn
+OpFunctionEnd
+%19 = OpFunction  %2  None %14
+%18 = OpFunctionParameter  %5
+%17 = OpLabel
+OpBranch %20
+%20 = OpLabel
+%21 = OpLoad  %3  %18
+%22 = OpFAdd  %3  %21 %15
+OpStore %18 %22
+OpReturn
+OpFunctionEnd
+%25 = OpFunction  %2  None %14
+%24 = OpFunctionParameter  %5
+%23 = OpLabel
+OpBranch %26
+%26 = OpLabel
+%27 = OpFunctionCall  %2  %13 %24
+OpReturn
+OpFunctionEnd
+%29 = OpFunction  %2  None %30
+%28 = OpLabel
+%55 = OpVariable  %5  Function %56
+%48 = OpVariable  %5  Function %49
+%41 = OpVariable  %5  Function %42
+%34 = OpVariable  %35  Function %36
+%50 = OpVariable  %51  Function %52
+%43 = OpVariable  %5  Function %44
+%37 = OpVariable  %38  Function %31
+%53 = OpVariable  %5  Function %54
+%45 = OpVariable  %46  Function %47
+%39 = OpVariable  %5  Function %40
+OpBranch %57
+%57 = OpLabel
+%58 = OpFunctionCall  %2  %13 %39
+%59 = OpLoad  %3  %39
+%61 = OpAccessChain  %5  %34 %60
+OpStore %61 %59
+%62 = OpLoad  %9  %37
+%63 = OpFunctionCall  %2  %13 %41
+%64 = OpLoad  %3  %41
+%65 = OpAccessChain  %5  %34 %62
+OpStore %65 %64
+%67 = OpAccessChain  %5  %34 %66
+%68 = OpLoad  %3  %67
+OpStore %43 %68
+%69 = OpFunctionCall  %2  %19 %43
+%70 = OpLoad  %3  %43
+%71 = OpAccessChain  %5  %34 %66
+OpStore %71 %70
+%72 = OpFunctionCall  %2  %13 %48
+%73 = OpLoad  %3  %48
+%74 = OpAccessChain  %5  %45 %60
+OpStore %74 %73
+%75 = OpFunctionCall  %2  %13 %53
+%76 = OpLoad  %3  %53
+%77 = OpAccessChain  %5  %50 %66
+OpStore %77 %76
+%78 = OpFunctionCall  %2  %25 %55
+OpReturn
+OpFunctionEnd
+%80 = OpFunction  %2  None %30
+%79 = OpLabel
+OpBranch %81
+%81 = OpLabel
+%82 = OpFunctionCall  %2  %29
+OpReturn
+OpFunctionEnd

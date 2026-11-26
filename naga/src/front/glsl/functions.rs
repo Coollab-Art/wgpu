@@ -881,6 +881,13 @@ impl Frontend {
         proxy_writes: &mut Vec<ProxyWrite>,
         arguments: &mut Vec<Handle<Expression>>,
     ) -> Result<()> {
+        let points_to_whole_variable = matches!(
+            ctx.expressions[original],
+            Expression::LocalVariable(_)
+                | Expression::GlobalVariable(_)
+                | Expression::FunctionArgument(_)
+        );
+
         let original_ty = ctx.resolve_type(original, meta)?;
         let original_pointer_space = original_ty.pointer_space();
 
@@ -896,15 +903,21 @@ impl Frontend {
                 },
                 Span::default(),
             )),
-            // If the argument is a pointer whose address space isn't `Function`, an
-            // indirection through a local variable is needed to align the address
-            // spaces of the call argument and the overload parameter.
-            TypeInner::Pointer { base, space } if space != AddressSpace::Function => Some(base),
+            // The overload parameter is a pointer to a whole `Function` variable,
+            // so a pointer in another address space, or into part of a variable
+            // (an array element, a struct member, a vector component), goes
+            // through a local variable: WGSL forbids a pointer argument into part
+            // of a variable, and the SPIR-V backend can't write one.
+            TypeInner::Pointer { base, space }
+                if space != AddressSpace::Function || !points_to_whole_variable =>
+            {
+                Some(base)
+            }
             TypeInner::ValuePointer {
                 size,
                 scalar,
                 space,
-            } if space != AddressSpace::Function => {
+            } if space != AddressSpace::Function || !points_to_whole_variable => {
                 let inner = match size {
                     Some(size) => TypeInner::Vector { size, scalar },
                     None => TypeInner::Scalar(scalar),
