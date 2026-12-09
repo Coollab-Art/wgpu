@@ -265,6 +265,44 @@ pub fn inject_builtin(
 
             texture_args_generator(TextureArgsOptions::SHADOW | variations.into(), f)
         }
+        "textureGather" | "textureGatherOffset" => {
+            let offset = name == "textureGatherOffset";
+            let f = |kind, dim, arrayed, multi, shadow| {
+                // Gathered from 2D and cube images, an offset only from 2D ones.
+                // TODO: the depth comparison forms (`sampler2DShadow` and a reference).
+                if multi || shadow || matches!(dim, Dim::D1 | Dim::D3) {
+                    return;
+                }
+                if offset && dim == Dim::Cube {
+                    return;
+                }
+                let image = TypeInner::Image {
+                    dim,
+                    arrayed,
+                    class: ImageClass::Sampled { kind, multi },
+                };
+                let dim_value = image_dims_to_coords_size(dim);
+                for component in [false, true] {
+                    // textureGather(gsampler, vec P, [int comp]);
+                    // textureGatherOffset(gsampler2D, vec2 P, ivec2 offset, [int comp]);
+                    let mut args = vec![
+                        image.clone(),
+                        make_coords_arg(dim_value + arrayed as usize, Sk::Float),
+                    ];
+                    if offset {
+                        args.push(make_coords_arg(dim_value, Sk::Sint));
+                    }
+                    if component {
+                        args.push(TypeInner::Scalar(Scalar::I32));
+                    }
+                    declaration
+                        .overloads
+                        .push(module.add_builtin(args, MacroCall::TextureGather { offset }));
+                }
+            };
+
+            texture_args_generator(variations.into(), f)
+        }
         "textureSize" => {
             let f = |kind, dim, arrayed, multi, shadow| {
                 let class = match shadow {
@@ -1551,6 +1589,10 @@ pub enum MacroCall {
         shadow: bool,
         level_type: TextureLevelType,
     },
+    /// `textureGather`, or `textureGatherOffset`.
+    TextureGather {
+        offset: bool,
+    },
     TextureSize {
         arrayed: bool,
     },
@@ -1714,6 +1756,56 @@ impl MacroCall {
                 }
 
                 texture_call(ctx, args[0], level, comps, texture_offset, meta)?
+            }
+
+            MacroCall::TextureGather { offset } => {
+                let comps = frontend.coordinate_components(ctx, args[0], args[1], None, meta)?;
+                let texture_offset = offset.then(|| args[2]);
+                let component_arg = args.get(2 + offset as usize).copied();
+                let component = match component_arg {
+                    // The red component when none is given.
+                    None => crate::SwizzleComponent::X,
+                    Some(component) => {
+                        let index = ctx
+                            .module
+                            .to_ctx()
+                            .get_const_val_from::<u32, _>(component, &ctx.expressions)
+                            .ok()
+                            .filter(|index| *index < 4)
+                            .ok_or_else(|| Error {
+                                kind: ErrorKind::SemanticError(
+                                    "the component of a texture gather must be a constant 0, 1, 2 or 3"
+                                        .into(),
+                                ),
+                                meta,
+                            })?;
+                        crate::SwizzleComponent::from_index(index)
+                    }
+                };
+                let Some(sampler) = ctx.samplers.get(&args[0]).copied() else {
+                    return Err(Error {
+                        kind: ErrorKind::SemanticError("Bad call".into()),
+                        meta,
+                    });
+                };
+                let mut array_index = comps.array_index;
+                if let Some(ref mut array_index_expr) = array_index {
+                    ctx.conversion(array_index_expr, meta, Scalar::I32)?;
+                }
+                ctx.add_expression(
+                    Expression::ImageSample {
+                        image: args[0],
+                        sampler,
+                        gather: Some(component),
+                        coordinate: comps.coordinate,
+                        array_index,
+                        offset: texture_offset,
+                        level: SampleLevel::Zero,
+                        depth_ref: None,
+                        clamp_to_edge: false,
+                    },
+                    meta,
+                )?
             }
 
             MacroCall::TextureSize { arrayed } => {
